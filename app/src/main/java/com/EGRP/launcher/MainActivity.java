@@ -1,15 +1,18 @@
 package com.egrp.launcher;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -28,7 +31,7 @@ public class MainActivity extends Activity {
     private static final String SERVER_IP = "188.165.192.24";
     private static final int SERVER_PORT = 3505;
     private static final String WHITELIST_URL = "https://egrp-bot.onrender.com/whitelist";
-    private static final String GAMEFILES_URL = "https://github.com/muhammadalihishamih-hub/SAMP-Mobile-Launcher-RN/releases";
+    private static final String GAMEFILES_URL = "https://github.com/muhammadalihishamih-hub/SAMP-Mobile-Launcher-RN/releases/download/v1.0/files.7z";
 
     private TextView statusText;
 
@@ -95,15 +98,7 @@ public class MainActivity extends Activity {
         root.addView(card, cardLp);
 
         Button playBtn = makeButton("▶  PLAY NOW (CONNECT)", "#00C853", "#04150C");
-        playBtn.setOnClickListener(v -> {
-            copyIp();
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("samp://" + SERVER_IP + ":" + SERVER_PORT));
-                startActivity(i);
-            } catch (Exception e) {
-                Toast.makeText(this, "IP Copied! Open ReSA / SA-MP Launcher and paste IP.", Toast.LENGTH_LONG).show();
-            }
-        });
+        playBtn.setOnClickListener(v -> openGame());
         root.addView(playBtn, btnLp());
 
         Button copyBtn = makeButton("📋  COPY SERVER IP", "#0D2119", "#B7E4C7");
@@ -117,12 +112,54 @@ public class MainActivity extends Activity {
         wlBtn.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(WHITELIST_URL))));
         root.addView(wlBtn, btnLp());
 
-        Button filesBtn = makeButton("📦  DOWNLOAD GAME FILES", "#0D2119", "#F1C40F");
-        filesBtn.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GAMEFILES_URL))));
+        Button filesBtn = makeButton("📦  DOWNLOAD GAME FILES (389 MB)", "#0D2119", "#F1C40F");
+        filesBtn.setOnClickListener(v -> startDirectDownload());
         root.addView(filesBtn, btnLp());
 
         setContentView(scroll);
         queryServer();
+    }
+
+    private void openGame() {
+        copyIp();
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("samp://" + SERVER_IP + ":" + SERVER_PORT)));
+            return;
+        } catch (Exception ignored) {}
+
+        PackageManager pm = getPackageManager();
+        String[] pkgs = {
+                "com.resa.multiplayer",
+                "com.unisamp_mobile.game",
+                "ru.unisamp_mobile.launcher",
+                "com.rockstargames.gtasa"
+        };
+        for (String pkg : pkgs) {
+            Intent launch = pm.getLaunchIntentForPackage(pkg);
+            if (launch != null) {
+                Toast.makeText(this, "IP Copied! Opening game...", Toast.LENGTH_SHORT).show();
+                startActivity(launch);
+                return;
+            }
+        }
+        Toast.makeText(this, "IP Copied! Open ReSA / SA-MP Launcher and paste IP.", Toast.LENGTH_LONG).show();
+    }
+
+    private void startDirectDownload() {
+        try {
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(GAMEFILES_URL));
+            req.setTitle("EGRP Game Files (files.7z)");
+            req.setDescription("Downloading Emerald Grand Roleplay files...");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "EGRP_files.7z");
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm != null) {
+                dm.enqueue(req);
+                Toast.makeText(this, "Downloading to Downloads/EGRP_files.7z (Check notification bar)", Toast.LENGTH_LONG).show();
+                return;
+            }
+        } catch (Exception ignored) {}
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GAMEFILES_URL)));
     }
 
     private LinearLayout.LayoutParams btnLp() {
